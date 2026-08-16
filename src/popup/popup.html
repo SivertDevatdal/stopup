@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>stopup</title>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark"></span>
+        <div>
+          <div class="name">stopup</div>
+          <div class="site" id="site">—</div>
+        </div>
+      </div>
+      <label class="switch" title="Turn stopup on or off everywhere">
+        <input type="checkbox" id="enabled" />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><b id="pageCount">0</b><span>this page</span></div>
+      <div class="stat"><b id="totalCount">0</b><span>all time</span></div>
+      <div class="stat"><b id="trainedCount">0</b><span>corrections</span></div>
+    </section>
+
+    <section class="segmented" id="siteMode">
+      <button data-mode="auto" class="on">Auto</button>
+      <button data-mode="off">Off here</button>
+      <button data-mode="allow-popups">Allow popups</button>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <span>Blocked on this page</span>
+        <button class="link" id="restoreAll">Restore all</button>
+      </div>
+      <ul id="blocks" class="blocks">
+        <li class="empty">Nothing blocked here yet.</li>
+      </ul>
+      <button class="wide" id="pick">Block one it missed →</button>
+      <p class="hint">
+        Undo teaches stopup that the popup belonged to the page. Blocking one it missed teaches the
+        opposite. Both take effect immediately.
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span>Tuning</span></div>
+
+      <label class="slider">
+        <span class="row"><span>Aggressiveness</span><b id="thresholdLabel">balanced</b></span>
+        <!-- Slider value is aggressiveness; the stored setting is the confidence
+             threshold, which runs the other way (threshold = 1 - aggressiveness). -->
+        <input type="range" id="threshold" min="0.1" max="0.7" step="0.05" />
+        <span class="scale"><span>cautious</span><span>aggressive</span></span>
+      </label>
+
+      <label class="toggle"><input type="checkbox" id="blockCookieBanners" /><span>Cookie / consent banners</span></label>
+      <label class="toggle"><input type="checkbox" id="blockWindowOpen" /><span>Pop-up windows &amp; pop-unders</span></label>
+      <label class="toggle"><input type="checkbox" id="blockNotificationPrompts" /><span>Notification permission nags</span></label>
+      <label class="toggle"><input type="checkbox" id="showToast" /><span>Show the undo toast</span></label>
+      <label class="toggle"><input type="checkbox" id="learn" /><span>Learn from my corrections</span></label>
+      <label class="toggle"><input type="checkbox" id="debug" /><span>Log scores to the console</span></label>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <span>What it has learned</span>
+        <button class="link" id="toggleLearned">show</button>
+      </div>
+      <div id="learned" class="learned hidden">
+        <p class="hint" id="fit"></p>
+        <ul id="weights"></ul>
+        <div class="row gap">
+          <button id="clearSiteRules">Forget rules for this site</button>
+          <button id="reset" class="danger">Reset learning</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Alt+Shift+U undo · Alt+Shift+P pick</span>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

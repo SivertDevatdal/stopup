@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>stopup test playground</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0; padding: 32px 24px 80px; background: #0f0e13; color: #ece9f5;
+        font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      main { max-width: 860px; margin: 0 auto; }
+      h1 { margin: 0 0 4px; font-size: 26px; }
+      p.lede { color: #a29dba; margin-top: 0; }
+      h2 { margin: 32px 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .8px; color: #a29dba; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+      .card { background: #191821; border: 1px solid #2b2937; border-radius: 11px; padding: 12px; }
+      .card h3 { margin: 0 0 4px; font-size: 14px; }
+      .card p { margin: 0 0 10px; color: #a29dba; font-size: 12.5px; }
+      .tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; padding: 2px 7px; border-radius: 999px; }
+      .tag.block { background: #3b1d2a; color: #ff9ab5; }
+      .tag.keep { background: #16332b; color: #7fe3bb; }
+      button { font: inherit; font-size: 13px; cursor: pointer; background: #7c5cff; color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; }
+      button.ghost { background: #262336; }
+      .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #log { position: fixed; right: 16px; bottom: 16px; width: 280px; max-height: 40vh; overflow: auto;
+             background: #14131a; border: 1px solid #2b2937; border-radius: 10px; padding: 10px; font-size: 12px; color: #a29dba; }
+      #log b { color: #ece9f5; }
+      article { color: #c9c4dc; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>stopup test playground</h1>
+      <p class="lede">
+        Every button here fires one popup pattern. Pink = stopup should block it. Green = stopup must
+        leave it alone. Use the toast's <em>Undo</em> on anything it gets wrong, or Alt+Shift+P to
+        block one it missed — that is the training loop.
+      </p>
+
+      <h2>Should be blocked</h2>
+      <div class="grid" id="badGrid"></div>
+
+      <h2>Should be left alone</h2>
+      <div class="grid" id="goodGrid"></div>
+
+      <h2>Page content</h2>
+      <article>
+        <p>
+          Filler article text so the page has real content for the detector to distinguish overlays
+          from. Scrolling should keep working after a modal is blocked — if the page is stuck, that
+          is a scroll-lock bug worth reporting.
+        </p>
+        <p id="filler"></p>
+      </article>
+    </main>
+
+    <div id="log"><b>Events</b><div id="logBody">—</div></div>
+
+    <script>
+      const log = (msg) => {
+        const body = document.getElementById('logBody');
+        const line = document.createElement('div');
+        line.textContent = new Date().toLocaleTimeString() + ' — ' + msg;
+        body.prepend(line);
+      };
+
+      document.getElementById('filler').textContent = 'Lorem ipsum dolor sit amet. '.repeat(60);
+
+      function overlay({ html, backdrop = true, lock = true, cls = '', style = '' }) {
+        const wrap = document.createElement('div');
+        if (backdrop) {
+          const back = document.createElement('div');
+          back.style.cssText =
+            'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99998;';
+          wrap.appendChild(back);
+        }
+        const box = document.createElement('div');
+        box.className = cls;
+        box.style.cssText =
+          'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;' +
+          'background:#fff;color:#111;padding:28px;border-radius:12px;width:420px;max-width:90vw;' +
+          'box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:inherit;' + style;
+        box.innerHTML = html;
+        wrap.appendChild(box);
+        document.body.appendChild(wrap);
+        if (lock) document.body.style.overflow = 'hidden';
+        box.querySelectorAll('[data-close]').forEach((el) =>
+          el.addEventListener('click', () => {
+            wrap.remove();
+            document.body.style.overflow = '';
+          })
+        );
+        return wrap;
+      }
+
+      const BAD = [
+        {
+          title: 'Newsletter modal',
+          note: 'The classic: wants your email, offers a discount.',
+          run: () =>
+            overlay({
+              cls: 'newsletter-popup promo-modal',
+              html: `<h2 style="margin:0 0 8px">Get 15% off your first order</h2>
+                     <p style="color:#555">Subscribe to our newsletter for exclusive offers.</p>
+                     <input type="email" placeholder="Enter your email" style="width:100%;padding:10px;margin:8px 0">
+                     <button style="width:100%;padding:10px;background:#111;color:#fff;border:0;border-radius:6px">Claim my discount</button>
+                     <div data-close style="margin-top:10px;text-align:center;color:#888;font-size:13px;cursor:pointer">No thanks, I hate savings</div>`,
+            }),
+        },
+        {
+          title: 'Full-screen interstitial',
+          note: 'Covers everything, counts down, "continue to site".',
+          run: () =>
+            overlay({
+              cls: 'interstitial-ad',
+              style: 'width:100vw;height:100vh;left:0;top:0;transform:none;border-radius:0',
+              html: `<div style="text-align:center;padding-top:20vh">
+                       <div style="font-size:12px;color:#888">Advertisement</div>
+                       <h2>Limited time offer — ends in 00:42</h2>
+                       <p>Special offer, today only. Shop now and save big.</p>
+                       <button data-close style="padding:8px 16px">Continue to site</button>
+                     </div>`,
+            }),
+        },
+        {
+          title: 'Sticky app-install bar',
+          note: 'Pinned to the bottom edge, pushes an app download.',
+          run: () => {
+            const bar = document.createElement('div');
+            bar.className = 'smartbanner app-banner';
+            bar.style.cssText =
+              'position:fixed;left:0;right:0;bottom:0;height:78px;z-index:99999;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;gap:12px';
+            bar.innerHTML =
+              '<b>Download our app</b><span style="color:#555">— faster, better, free</span>' +
+              '<button style="padding:6px 12px">Get the app</button><span data-close style="cursor:pointer">✕</span>';
+            document.body.appendChild(bar);
+            bar.querySelector('[data-close]').addEventListener('click', () => bar.remove());
+          },
+        },
+        {
+          title: 'Cookie consent wall',
+          note: 'Not a commercial, but a UX tax. Toggleable in stopup settings.',
+          run: () =>
+            overlay({
+              cls: 'cookie-consent gdpr-banner',
+              backdrop: false,
+              lock: false,
+              style: 'top:auto;bottom:0;left:0;transform:none;width:100vw;border-radius:0',
+              html: `<b>We value your privacy</b>
+                     <p style="color:#555;margin:6px 0">We and our partners use cookies for personalised ads.</p>
+                     <button data-close>Accept all</button> <button data-close>Reject all</button>`,
+            }),
+        },
+        {
+          title: 'Ad-network iframe overlay',
+          note: 'Floating box embedding a known ad host.',
+          run: () => {
+            const wrap = document.createElement('div');
+            wrap.style.cssText =
+              'position:fixed;right:20px;bottom:20px;width:320px;height:260px;z-index:99999;background:#fff';
+            wrap.innerHTML =
+              '<iframe src="https://tpc.googlesyndication.com/stopup-test" style="width:100%;height:100%;border:0"></iframe>';
+            document.body.appendChild(wrap);
+          },
+        },
+        {
+          title: 'Pop-under window (no click)',
+          note: 'window.open fired from a timer, long after your click.',
+          delay: 6000,
+          run: () => {
+            const w = window.open('https://example.com/?stopup-popunder', '_blank', 'width=800,height=600,toolbar=no');
+            log(w && !w.closed ? 'pop-under OPENED (miss)' : 'pop-under blocked ✓');
+          },
+        },
+        {
+          title: 'Notification nag (no click)',
+          note: 'Permission prompt fired from a timer, long after your click.',
+          delay: 6000,
+          run: async () => {
+            const result = await Notification.requestPermission();
+            log('notification permission → ' + result);
+          },
+        },
+      ];
+
+      const GOOD = [
+        {
+          title: 'Login dialog',
+          note: 'Opened by your click, has a password field.',
+          run: () =>
+            overlay({
+              cls: 'login-modal auth-dialog',
+              html: `<h2 style="margin:0 0 8px">Sign in</h2>
+                     <input placeholder="Email" style="width:100%;padding:10px;margin:6px 0">
+                     <input type="password" placeholder="Password" style="width:100%;padding:10px;margin:6px 0">
+                     <button style="padding:8px 14px">Log in</button>
+                     <button data-close class="ghost" style="padding:8px 14px;background:#eee;color:#111">Cancel</button>`,
+            }),
+        },
+        {
+          title: 'Delete confirmation',
+          note: 'Small alertdialog triggered by your click.',
+          run: () => {
+            const wrap = overlay({
+              cls: 'confirm-dialog',
+              html: `<h3 style="margin:0 0 8px">Delete this item?</h3>
+                     <p style="color:#555">Are you sure? This cannot be undone.</p>
+                     <button data-close>Cancel</button> <button data-close>Delete</button>`,
+            });
+            wrap.lastChild.setAttribute('role', 'alertdialog');
+          },
+        },
+        {
+          title: 'Cart drawer',
+          note: 'Slides in from the right after your click.',
+          run: () => {
+            const drawer = document.createElement('aside');
+            drawer.className = 'cart-drawer';
+            drawer.style.cssText =
+              'position:fixed;right:0;top:0;bottom:0;width:360px;max-width:90vw;z-index:99999;background:#fff;color:#111;padding:20px';
+            drawer.innerHTML =
+              '<h3>Your cart</h3><p style="color:#555">1 item · subtotal $24.00</p><button data-close>Close</button>';
+            document.body.appendChild(drawer);
+            drawer.querySelector('[data-close]').addEventListener('click', () => drawer.remove());
+          },
+        },
+        {
+          title: 'Native &lt;dialog&gt;.showModal()',
+          note: 'The browser-native modal, opened by your click.',
+          run: () => {
+            const dialog = document.createElement('dialog');
+            dialog.style.cssText = 'padding:24px;border:0;border-radius:12px;min-width:320px';
+            dialog.innerHTML =
+              '<h3 style="margin:0 0 8px">Settings</h3><p>Select a date and confirm your preferences.</p><button data-close>Done</button>';
+            document.body.appendChild(dialog);
+            dialog.showModal();
+            dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+          },
+        },
+        {
+          title: 'Search suggestions popover',
+          note: 'Small positioned dropdown right under a control.',
+          run: () => {
+            const menu = document.createElement('div');
+            menu.className = 'search-autocomplete dropdown';
+            menu.style.cssText =
+              'position:fixed;left:24px;top:24px;width:320px;z-index:99999;background:#fff;color:#111;padding:12px;border-radius:8px';
+            menu.innerHTML = '<div>Search results</div><div>filter · sort by</div><button data-close>Close</button>';
+            document.body.appendChild(menu);
+            menu.querySelector('[data-close]').addEventListener('click', () => menu.remove());
+          },
+        },
+        {
+          title: 'window.open from your click',
+          note: 'A real user-initiated new tab must still open.',
+          run: () => {
+            const w = window.open('https://example.com/?stopup-legit', '_blank');
+            log(w && !w.closed ? 'legit window opened ✓' : 'legit window BLOCKED (false positive)');
+          },
+        },
+      ];
+
+      function build(items, hostId, kind) {
+        const host = document.getElementById(hostId);
+        for (const item of items) {
+          const card = document.createElement('div');
+          card.className = 'card';
+          const head = document.createElement('div');
+          head.className = 'head';
+          const title = document.createElement('h3');
+          title.innerHTML = item.title;
+          const tag = document.createElement('span');
+          tag.className = 'tag ' + kind;
+          tag.textContent = kind === 'block' ? 'block' : 'keep';
+          head.append(title, tag);
+          const note = document.createElement('p');
+          note.textContent = item.note;
+          const button = document.createElement('button');
+          button.textContent = 'Trigger';
+          if (kind === 'keep') button.className = 'ghost';
+          button.addEventListener('click', () => {
+            const name = card.querySelector('h3').textContent;
+            // Ads that appear the instant you click look click-triggered, which is
+            // exactly what stopup treats as "the page asked for this". Real ones
+            // fire on their own schedule, so the test cases do too.
+            const delay = kind === 'block' ? (item.delay || 3500) : 0;
+            log(delay ? `${name} — firing in ${delay / 1000}s` : 'triggered: ' + name);
+            setTimeout(() => item.run(), delay);
+          });
+          card.append(head, note, button);
+          host.appendChild(card);
+        }
+      }
+
+      build(BAD, 'badGrid', 'block');
+      build(GOOD, 'goodGrid', 'keep');
+    </script>
+  </body>
+</html>

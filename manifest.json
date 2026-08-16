@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "stopup — smart popup blocker",
+  "version": "0.1.0",
+  "description": "Blocks commercial popups, promo modals and interstitials while leaving the page's own dialogs alone. Learns from your corrections.",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "MAIN",
+      "js": ["src/page/hook.js"]
+    },
+    {
+      "matches": ["<all_urls>"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "js": [
+        "src/shared/prior.js",
+        "src/content/util.js",
+        "src/content/features.js",
+        "src/content/model.js",
+        "src/content/ui.js",
+        "src/content/picker.js",
+        "src/content/detector.js",
+        "src/content/main.js"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "stopup",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "src/icons/icon16.png",
+      "32": "src/icons/icon32.png",
+      "48": "src/icons/icon48.png",
+      "128": "src/icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "src/icons/icon16.png",
+    "32": "src/icons/icon32.png",
+    "48": "src/icons/icon48.png",
+    "128": "src/icons/icon128.png"
+  },
+  "commands": {
+    "undo-last": {
+      "suggested_key": { "default": "Alt+Shift+U" },
+      "description": "Undo the last block on this page (restores it and teaches stopup it was wrong)"
+    },
+    "pick-element": {
+      "suggested_key": { "default": "Alt+Shift+P" },
+      "description": "Point at a popup stopup missed and block it"
+    }
+  }
+}

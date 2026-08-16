@@ -1,0 +1,14 @@
+{
+  "name": "stopup",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chromium extension that blocks commercial popups and leaves the page's own dialogs alone.",
+  "scripts": {
+    "test": "node test/run-tests.mjs",
+    "test:learning": "node test/run-learning-test.mjs",
+    "test:all": "node test/run-tests.mjs && node test/run-learning-test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.0"
+  }
+}
